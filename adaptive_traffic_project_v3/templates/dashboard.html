@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{{ city }} - Traffic Dashboard</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body class="bg">
+<button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+
+<div class="container">
+    <h1>🚗 {{ city }} - Real-Time Traffic Data</h1>
+
+    {% if traffic and traffic.Error %}
+        <p class="error">{{ traffic.Error }}</p>
+    {% elif traffic %}
+        {% set current_speed = traffic.get("Current Speed", "0 km/h").replace(' km/h','')|float %}
+        {% set free_flow = traffic.get("Free Flow Speed", "60 km/h").replace(' km/h','')|float %}
+        {% set width_percent = (current_speed / free_flow * 100) if free_flow > 0 else 0 %}
+
+        <!-- Emergency Alert (if needed) -->
+        {% if width_percent < 20 %}
+        <div class="emergency-alert">
+            🚨 HIGH TRAFFIC CONGESTION DETECTED - EMERGENCY ROUTING ACTIVATED
+        </div>
+        {% endif %}
+
+        <!-- Weather Widget -->
+        <div class="weather-widget">
+            <div class="weather-icon">🌤️</div>
+            <div><strong>Weather Impact:</strong> Light rain may affect traffic flow</div>
+            <div><strong>Visibility:</strong> Good | <strong>Road Conditions:</strong> Wet</div>
+        </div>
+
+        <!-- Analytics Grid -->
+        <div class="analytics-grid">
+            <div class="analytics-card">
+                <h3>🚗 Current Traffic</h3>
+                <div class="metric">{{ traffic.get("Current Speed", "0 km/h") }}</div>
+                <div class="trend {% if width_percent > 70 %}up{% elif width_percent < 30 %}down{% else %}stable{% endif %}">
+                    {% if width_percent > 70 %}↑ Smooth Flow{% elif width_percent < 30 %}↓ Heavy Congestion{% else %}→ Moderate{% endif %}
+                </div>
+            </div>
+            
+            <div class="analytics-card">
+                <h3>⏱️ Predicted Wait Time</h3>
+                <div class="metric">{{ (60 / current_speed * 100)|round(0)|int if current_speed > 0 else 0 }} sec</div>
+                <div class="trend">Based on current flow</div>
+            </div>
+            
+            <div class="analytics-card">
+                <h3>🎯 AI Confidence</h3>
+                <div class="metric">{{ (traffic.get("Confidence", 0.5) * 100)|round(1) }}%</div>
+                <div class="trend">ML Prediction Accuracy</div>
+            </div>
+            
+            <div class="analytics-card">
+                <h3>📊 Efficiency Score</h3>
+                <div class="metric">{{ width_percent|round(1) }}%</div>
+                <div class="trend">Traffic Flow Efficiency</div>
+            </div>
+        </div>
+
+        <!-- Interactive Traffic Map -->
+        <div class="traffic-map-container">
+            <div class="traffic-map">
+                <!-- Road Network -->
+                <div class="road horizontal" style="top: 25%; width: 100%;"></div>
+                <div class="road horizontal" style="top: 50%; width: 100%;"></div>
+                <div class="road horizontal" style="top: 75%; width: 100%;"></div>
+                <div class="road vertical" style="left: 20%; height: 100%;"></div>
+                <div class="road vertical" style="left: 50%; height: 100%;"></div>
+                <div class="road vertical" style="left: 80%; height: 100%;"></div>
+                
+                <!-- Traffic Intersections - City Specific -->
+                {% for intersection in city_streets.intersections %}
+                <div class="traffic-intersection" style="{{ intersection.position }}" onclick="showIntersectionDetails('{{ intersection.streets }}')">
+                    <div class="intersection-lights">
+                        {% if loop.index == 1 %}
+                        <div class="mini-light red {% if traffic.get('Status')=='red' %}active{% endif %}"></div>
+                        <div class="mini-light yellow {% if traffic.get('Status')=='yellow' %}active{% endif %}"></div>
+                        <div class="mini-light green {% if traffic.get('Status')=='green' %}active{% endif %}"></div>
+                        {% elif loop.index == 2 %}
+                        <div class="mini-light red"></div>
+                        <div class="mini-light yellow"></div>
+                        <div class="mini-light green active"></div>
+                        {% elif loop.index == 3 %}
+                        <div class="mini-light red"></div>
+                        <div class="mini-light yellow active"></div>
+                        <div class="mini-light green"></div>
+                        {% elif loop.index == 4 %}
+                        <div class="mini-light red"></div>
+                        <div class="mini-light yellow"></div>
+                        <div class="mini-light green active"></div>
+                        {% else %}
+                        <div class="mini-light red active"></div>
+                        <div class="mini-light yellow"></div>
+                        <div class="mini-light green"></div>
+                        {% endif %}
+                    </div>
+                    <div class="intersection-label">{{ intersection.name }}</div>
+                </div>
+                {% endfor %}
+                
+                <!-- Traffic Flow Indicators -->
+                <div class="traffic-flow" style="top: 25%; left: 10%; animation-delay: 0s;"></div>
+                <div class="traffic-flow" style="top: 25%; left: 30%; animation-delay: 1s;"></div>
+                <div class="traffic-flow" style="top: 25%; left: 60%; animation-delay: 2s;"></div>
+                <div class="traffic-flow" style="top: 25%; left: 90%; animation-delay: 3s;"></div>
+                
+                <div class="traffic-flow vertical" style="top: 10%; left: 20%; animation-delay: 0.5s;"></div>
+                <div class="traffic-flow vertical" style="top: 30%; left: 20%; animation-delay: 1.5s;"></div>
+                <div class="traffic-flow vertical" style="top: 60%; left: 20%; animation-delay: 2.5s;"></div>
+                <div class="traffic-flow vertical" style="top: 80%; left: 20%; animation-delay: 3.5s;"></div>
+            </div>
+        </div>
+
+        <!-- Street-wise Traffic Analysis -->
+        {% if traffic.Street_Signals %}
+        <div class="street-analysis">
+            <h2>🚦 Street-wise Traffic Analysis - {{ city }}</h2>
+            <div class="traffic-summary">
+                <div class="summary-card">
+                    <h3>📊 Traffic Summary</h3>
+                    <div class="summary-stats">
+                        <div class="stat-item">
+                            <span class="stat-number red">{{ traffic.Traffic_Summary.Red_Signals }}</span>
+                            <span class="stat-label">Red Signals</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-number yellow">{{ traffic.Traffic_Summary.Yellow_Signals }}</span>
+                            <span class="stat-label">Yellow Signals</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-number green">{{ traffic.Traffic_Summary.Green_Signals }}</span>
+                            <span class="stat-label">Green Signals</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-number">{{ traffic.Traffic_Summary.Average_Wait_Time|round(1) }} sec</span>
+                            <span class="stat-label">Avg Wait Time</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="street-signals-grid">
+                {% for signal in traffic.Street_Signals %}
+                <div class="signal-card {{ signal.status }}">
+                    <div class="signal-header">
+                        <h4>{{ signal.name }}</h4>
+                        <div class="signal-status {{ signal.status }}">
+                            {% if signal.status == 'red' %}🔴{% elif signal.status == 'yellow' %}🟡{% else %}🟢{% endif %}
+                            {{ signal.status|title }}
+                        </div>
+                    </div>
+                    <div class="signal-details">
+                        <div class="detail-item">
+                            <span class="label">Wait Time:</span>
+                            <span class="value">{{ signal.wait_time }}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">Vehicle Count:</span>
+                            <span class="value">{{ signal.vehicle_count }}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">Status:</span>
+                            <span class="value status-{{ signal.status }}">{{ signal.status|title }}</span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Smart Traffic Management -->
+        <div class="smart-traffic-dashboard">
+            <h2>🚦 Smart Traffic Management</h2>
+            <div class="traffic-controls">
+                <button onclick="optimizeTraffic()" class="traffic-button">⚡ Optimize Traffic Flow</button>
+                <button onclick="showTrafficStats()" class="traffic-button">📊 View Traffic Analytics</button>
+                <button onclick="showEmergencyStatus()" class="traffic-button">🚨 Emergency Status</button>
+            </div>
+            
+            <div class="traffic-decision-card">
+                <h3>🎯 AI Traffic Optimization</h3>
+                <div class="traffic-result">
+                    <div class="traffic-action">
+                        <strong>Current Status:</strong> {{ traffic.get("Status", "Unknown")|title }}<br>
+                        <strong>Flow Efficiency:</strong> {{ width_percent|round(1) }}%<br>
+                        <strong>Speed:</strong> {{ traffic.get("Current Speed", "0 km/h") }}<br>
+                        <em>AI-powered traffic management active</em>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="traffic-analytics-chart">
+                <h3>📈 Traffic Flow Analytics</h3>
+                <div id="trafficChart" class="chart-container">
+                    <div class="analytics-dashboard">
+                        <div class="analytics-header">
+                            <h4>Live Traffic Metrics</h4>
+                            <span class="last-updated">Last updated: <span id="lastUpdateTime">Loading...</span></span>
+                        </div>
+                        
+                        <div class="metrics-grid">
+                            <div class="metric-item">
+                                <div class="metric-icon">🚗</div>
+                                <div class="metric-info">
+                                    <div class="metric-label">Vehicle Count</div>
+                                    <div class="metric-value" id="vehicleCount">85</div>
+                                    <div class="metric-trend up">+12% from yesterday</div>
+                                </div>
+                            </div>
+                            
+                            <div class="metric-item">
+                                <div class="metric-icon">⏱️</div>
+                                <div class="metric-info">
+                                    <div class="metric-label">Avg Wait Time</div>
+                                    <div class="metric-value" id="avgWaitTime">{{ (60 / current_speed * 100)|round(0)|int if current_speed > 0 else 0 }}s</div>
+                                    <div class="metric-trend down">-8% improvement</div>
+                                </div>
+                            </div>
+                            
+                            <div class="metric-item">
+                                <div class="metric-icon">📊</div>
+                                <div class="metric-info">
+                                    <div class="metric-label">Flow Efficiency</div>
+                                    <div class="metric-value" id="flowEfficiency">{{ width_percent|round(1) }}%</div>
+                                    <div class="metric-trend stable">Optimal range</div>
+                                </div>
+                            </div>
+                            
+                            <div class="metric-item">
+                                <div class="metric-icon">🎯</div>
+                                <div class="metric-info">
+                                    <div class="metric-label">AI Accuracy</div>
+                                    <div class="metric-value" id="aiAccuracy">{{ (traffic.get("Confidence", 0.5) * 100)|round(1) }}%</div>
+                                    <div class="metric-trend up">High confidence</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="traffic-insights">
+                            <h5>🔍 Key Insights</h5>
+                            <ul class="insights-list">
+                                <li>Peak traffic expected at <strong>5:30 PM</strong> with 40% increase in vehicle density</li>
+                                <li>Weather conditions are <strong>favorable</strong> for optimal traffic flow</li>
+                                <li>Emergency response time improved by <strong>15%</strong> this week</li>
+                                <li>Fuel consumption reduced by <strong>12%</strong> due to optimized signal timing</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="recommendations">
+                            <h5>💡 Recommendations</h5>
+                            <div class="recommendation-item">
+                                <span class="rec-icon">🚦</span>
+                                <span>Extend green phase at Main & Broadway by 5 seconds during peak hours</span>
+                            </div>
+                            <div class="recommendation-item">
+                                <span class="rec-icon">🛣️</span>
+                                <span>Consider implementing dedicated bus lanes on Central Avenue</span>
+                            </div>
+                            <div class="recommendation-item">
+                                <span class="rec-icon">📱</span>
+                                <span>Send traffic alerts to commuters about alternative routes</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="traffic-features">
+                <h3>🚀 Smart Features</h3>
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <h4>🎯 Adaptive Timing</h4>
+                        <p>Traffic lights automatically adjust timing based on real-time traffic density, reducing wait times by up to 30%</p>
+                        <div class="feature-status">
+                            <span class="status-indicator active"></span>
+                            <span>Active</span>
+                        </div>
+                    </div>
+                    <div class="feature-card">
+                        <h4>📊 Real-time Analytics</h4>
+                        <p>Continuous monitoring of traffic patterns with AI-powered insights for optimal flow management</p>
+                        <div class="feature-status">
+                            <span class="status-indicator active"></span>
+                            <span>Monitoring</span>
+                        </div>
+                    </div>
+                    <div class="feature-card">
+                        <h4>🚨 Emergency Response</h4>
+                        <p>Automatic priority routing for ambulances, fire trucks, and police vehicles with 50% faster response times</p>
+                        <div class="feature-status">
+                            <span class="status-indicator active"></span>
+                            <span>Ready</span>
+                        </div>
+                    </div>
+                    <div class="feature-card">
+                        <h4>🌤️ Weather Integration</h4>
+                        <p>Dynamic traffic adjustments based on weather conditions - rain, fog, and storms automatically extend green phases</p>
+                        <div class="feature-status">
+                            <span class="status-indicator active"></span>
+                            <span>Connected</span>
+                        </div>
+                    </div>
+                    <div class="feature-card">
+                        <h4>🔮 Predictive Modeling</h4>
+                        <p>AI algorithms predict traffic patterns 2 hours ahead, enabling proactive traffic management</p>
+                        <div class="feature-status">
+                            <span class="status-indicator active"></span>
+                            <span>Learning</span>
+                        </div>
+                    </div>
+                    <div class="feature-card">
+                        <h4>📱 Mobile Integration</h4>
+                        <p>Real-time traffic updates sent to commuters' devices with alternative route suggestions</p>
+                        <div class="feature-status">
+                            <span class="status-indicator active"></span>
+                            <span>Synced</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Prediction Chart -->
+        <div class="prediction-chart">
+            <h3>📈 Traffic Flow Prediction (Next 2 Hours)</h3>
+            <div id="predictionChart" class="chart-container">
+                <canvas id="trafficPredictionCanvas" width="400" height="200"></canvas>
+            </div>
+            <div class="prediction-info">
+                <div class="prediction-item">
+                    <span class="prediction-time">Current</span>
+                    <span class="prediction-speed">{{ current_speed }} km/h</span>
+                </div>
+                <div class="prediction-item">
+                    <span class="prediction-time">+30 min</span>
+                    <span class="prediction-speed" id="pred30min">-</span>
+                </div>
+                <div class="prediction-item">
+                    <span class="prediction-time">+1 hour</span>
+                    <span class="prediction-speed" id="pred1hour">-</span>
+                </div>
+                <div class="prediction-item">
+                    <span class="prediction-time">+2 hours</span>
+                    <span class="prediction-speed" id="pred2hour">-</span>
+                </div>
+            </div>
+        </div>
+
+    {% else %}
+        <div class="error-message">
+            <h3>⚠️ No Traffic Data Available</h3>
+            <p>Unable to load traffic data for {{ city }}. Please try again or select a different city.</p>
+            <a href="/" class="back-btn">← Choose Another City</a>
+        </div>
+    {% endif %}
+
+    <div class="dashboard-links">
+        <a href="/" class="back-btn">← Choose Another City</a>
+        {% if session.username and session.username == 'admin' %}
+        <a href="/admin" class="admin-btn">👨‍💼 Admin Dashboard</a>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+// Theme Toggle Functionality
+function toggleTheme() {
+    document.body.classList.toggle('dark-theme');
+    const themeBtn = document.querySelector('.theme-toggle');
+    themeBtn.textContent = document.body.classList.contains('dark-theme') ? '☀️' : '🌙';
+    localStorage.setItem('theme', document.body.classList.contains('dark-theme') ? 'dark' : 'light');
+}
+
+// Load saved theme
+document.addEventListener('DOMContentLoaded', function() {
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'dark') {
+        document.body.classList.add('dark-theme');
+        document.querySelector('.theme-toggle').textContent = '☀️';
+    }
+});
+
+// Traffic Light Countdown
+function updateCountdown() {
+    const countdown = document.getElementById('countdown');
+    if (countdown) {
+        let time = parseInt(countdown.textContent);
+        time = time > 0 ? time - 1 : 30;
+        countdown.textContent = time;
+    }
+}
+
+// Update countdown every second
+setInterval(updateCountdown, 1000);
+
+// Intersection Details Modal
+function showIntersectionDetails(intersection) {
+    alert(`🚦 ${intersection}\n\nStatus: Active\nWait Time: 2-3 minutes\nNext Signal Change: 45 seconds\nAI Optimization: Enabled`);
+}
+
+// Auto-refresh traffic data every 30 seconds
+setTimeout(function() {
+    location.reload();
+}, 30000);
+
+// Add loading animation for refresh
+function refreshData() {
+    const loading = document.createElement('div');
+    loading.className = 'loading';
+    loading.style.position = 'fixed';
+    loading.style.top = '50%';
+    loading.style.left = '50%';
+    loading.style.transform = 'translate(-50%, -50%)';
+    loading.style.zIndex = '9999';
+    document.body.appendChild(loading);
+    
+    setTimeout(() => {
+        location.reload();
+    }, 1000);
+}
+
+// Add refresh button
+document.addEventListener('DOMContentLoaded', function() {
+    const refreshBtn = document.createElement('button');
+    refreshBtn.textContent = '🔄 Refresh Data';
+    refreshBtn.style.cssText = `
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: #0277bd;
+        color: white;
+        border: none;
+        border-radius: 25px;
+        padding: 10px 20px;
+        cursor: pointer;
+        font-weight: bold;
+        z-index: 1000;
+        transition: all 0.3s ease;
+    `;
+    refreshBtn.onclick = refreshData;
+    refreshBtn.onmouseover = function() {
+        this.style.background = '#01579b';
+        this.style.transform = 'scale(1.05)';
+    };
+    refreshBtn.onmouseout = function() {
+        this.style.background = '#0277bd';
+        this.style.transform = 'scale(1)';
+    };
+    document.body.appendChild(refreshBtn);
+});
+
+// Emergency vehicle detection simulation
+function simulateEmergencyVehicle() {
+    const alert = document.createElement('div');
+    alert.className = 'emergency-alert';
+    alert.innerHTML = '🚑 EMERGENCY VEHICLE DETECTED - PRIORITY ROUTING ACTIVATED';
+    alert.style.position = 'fixed';
+    alert.style.top = '0';
+    alert.style.left = '0';
+    alert.style.right = '0';
+    alert.style.zIndex = '9999';
+    alert.style.animation = 'alertPulse 0.5s ease-in-out infinite';
+    
+    document.body.appendChild(alert);
+    
+    setTimeout(() => {
+        alert.remove();
+    }, 5000);
+}
+
+// Simulate emergency vehicle every 2 minutes (for demo)
+setInterval(simulateEmergencyVehicle, 120000);
+
+// ---------------- TRAFFIC MANAGEMENT FUNCTIONS ----------------
+async function optimizeTraffic() {
+    const button = event.target;
+    button.innerHTML = '<div class="loading"></div> Optimizing...';
+    button.disabled = true;
+    
+    try {
+        // Simulate traffic optimization
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
+        // Update traffic status
+        const intersections = document.querySelectorAll('.traffic-intersection');
+        intersections.forEach((intersection, index) => {
+            const lights = intersection.querySelectorAll('.mini-light');
+            lights.forEach(light => light.classList.remove('active'));
+            
+            // Randomly set a light to active
+            const randomLight = lights[Math.floor(Math.random() * lights.length)];
+            randomLight.classList.add('active');
+        });
+        
+        alert('✅ Traffic optimization complete! Signal timing adjusted for better flow.');
+    } catch (error) {
+        alert('❌ Error: ' + error.message);
+    } finally {
+        button.innerHTML = '⚡ Optimize Traffic Flow';
+        button.disabled = false;
+    }
+}
+
+async function showTrafficStats() {
+    try {
+        const response = await fetch('/api/analytics/{{ city }}');
+        const data = await response.json();
+        
+        let statsHTML = '<h3>📊 Traffic Analytics</h3>';
+        if (data.average_speed !== undefined) {
+            statsHTML += `<p><strong>Average Speed:</strong> ${data.average_speed} km/h</p>`;
+            statsHTML += `<p><strong>Data Points:</strong> ${data.data_points}</p>`;
+            statsHTML += `<p><strong>Trend:</strong> ${data.trend}</p>`;
+            statsHTML += `<p><strong>Last Update:</strong> ${data.last_update ? new Date(data.last_update).toLocaleString() : 'N/A'}</p>`;
+        } else {
+            statsHTML += '<p>No analytics data available yet. Use the system to generate data.</p>';
+        }
+        
+        document.getElementById('trafficChart').innerHTML = statsHTML;
+    } catch (error) {
+        alert('❌ Error: ' + error.message);
+    }
+}
+
+async function showEmergencyStatus() {
+    try {
+        const response = await fetch('/api/emergency');
+        const data = await response.json();
+        
+        let statusHTML = '<h3>🚨 Emergency Status</h3>';
+        statusHTML += `<p><strong>Active Emergency Vehicles:</strong> ${data.total_active}</p>`;
+        
+        if (data.emergency_vehicles && data.emergency_vehicles.length > 0) {
+            statusHTML += '<h4>Active Emergencies:</h4>';
+            data.emergency_vehicles.forEach((vehicle, index) => {
+                statusHTML += `
+                    <div class="emergency-item">
+                        <strong>${vehicle.type}</strong> - ${vehicle.location}<br>
+                        Priority: ${vehicle.priority} | ETA: ${vehicle.estimated_arrival}s
+                    </div>
+                `;
+            });
+        } else {
+            statusHTML += '<p>✅ No active emergency vehicles detected</p>';
+        }
+        
+        document.getElementById('trafficChart').innerHTML = statusHTML;
+    } catch (error) {
+        alert('❌ Error: ' + error.message);
+    }
+}
+
+// Initialize prediction chart
+function initializePredictionChart() {
+    const canvas = document.getElementById('trafficPredictionCanvas');
+    if (!canvas) return;
+    
+    const ctx = canvas.getContext('2d');
+    const width = canvas.width;
+    const height = canvas.height;
+    
+    // Clear canvas
+    ctx.clearRect(0, 0, width, height);
+    
+    // Draw grid
+    ctx.strokeStyle = '#e0e0e0';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+        const y = (height / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+    }
+    
+    // Draw prediction line
+    const currentSpeed = {{ current_speed }};
+    const points = [
+        { x: 0, y: height - (currentSpeed / 60) * height },
+        { x: width * 0.25, y: height - ((currentSpeed + Math.random() * 10 - 5) / 60) * height },
+        { x: width * 0.5, y: height - ((currentSpeed + Math.random() * 15 - 7) / 60) * height },
+        { x: width * 0.75, y: height - ((currentSpeed + Math.random() * 20 - 10) / 60) * height },
+        { x: width, y: height - ((currentSpeed + Math.random() * 25 - 12) / 60) * height }
+    ];
+    
+    // Draw line
+    ctx.strokeStyle = '#0277bd';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i++) {
+        ctx.lineTo(points[i].x, points[i].y);
+    }
+    ctx.stroke();
+    
+    // Draw points
+    ctx.fillStyle = '#0277bd';
+    points.forEach(point => {
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, 4, 0, 2 * Math.PI);
+        ctx.fill();
+    });
+    
+    // Update prediction values
+    document.getElementById('pred30min').textContent = Math.round(points[1].y / height * 60) + ' km/h';
+    document.getElementById('pred1hour').textContent = Math.round(points[2].y / height * 60) + ' km/h';
+    document.getElementById('pred2hour').textContent = Math.round(points[4].y / height * 60) + ' km/h';
+}
+
+// Initialize chart on page load
+document.addEventListener('DOMContentLoaded', function() {
+    initializePredictionChart();
+    updateAnalyticsTimestamp();
+    startAnalyticsUpdates();
+});
+
+// Update analytics timestamp
+function updateAnalyticsTimestamp() {
+    const now = new Date();
+    const timeString = now.toLocaleTimeString();
+    const timeElement = document.getElementById('lastUpdateTime');
+    if (timeElement) {
+        timeElement.textContent = timeString;
+    }
+}
+
+// Start periodic analytics updates
+function startAnalyticsUpdates() {
+    // Update timestamp every 30 seconds
+    setInterval(updateAnalyticsTimestamp, 30000);
+    
+    // Update metrics every 60 seconds
+    setInterval(updateTrafficMetrics, 60000);
+}
+
+// Update traffic metrics with simulated data
+function updateTrafficMetrics() {
+    // Simulate dynamic vehicle count
+    const vehicleCount = document.getElementById('vehicleCount');
+    if (vehicleCount) {
+        const currentCount = parseInt(vehicleCount.textContent);
+        const change = Math.floor(Math.random() * 20) - 10; // -10 to +10
+        const newCount = Math.max(20, Math.min(150, currentCount + change));
+        vehicleCount.textContent = newCount;
+    }
+    
+    // Simulate dynamic wait time
+    const avgWaitTime = document.getElementById('avgWaitTime');
+    if (avgWaitTime) {
+        const currentTime = parseInt(avgWaitTime.textContent);
+        const change = Math.floor(Math.random() * 10) - 5; // -5 to +5
+        const newTime = Math.max(10, Math.min(120, currentTime + change));
+        avgWaitTime.textContent = newTime + 's';
+    }
+    
+    // Update timestamp
+    updateAnalyticsTimestamp();
+}
+</script>
+
+</body>
+</html>

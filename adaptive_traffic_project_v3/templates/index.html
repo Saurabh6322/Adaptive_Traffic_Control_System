@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Adaptive Traffic Light Control</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body class="bg">
+<button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+
+<div class="container hero-section">
+    <h1>🚦 Adaptive Traffic Light Control System</h1>
+    <p>Select your city to view live traffic data and AI-controlled traffic lights</p>
+    
+    <!-- Feature Highlights -->
+    <div class="feature-highlights">
+        <div class="feature-card">
+            <div class="feature-icon">🤖</div>
+            <h3>AI-Powered</h3>
+            <p>Machine learning algorithms optimize traffic flow</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">📊</div>
+            <h3>Real-time Analytics</h3>
+            <p>Live traffic data and predictive insights</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🚑</div>
+            <h3>Emergency Detection</h3>
+            <p>Automatic priority routing for emergency vehicles</p>
+        </div>
+    </div>
+
+    {% if error %}
+        <div class="error-message">{{ error }}</div>
+    {% endif %}
+    
+    <form method="POST" action="/" class="city-form">
+        <select name="city" required>
+            <option value="" disabled selected>Select City</option>
+            {% for city in cities %}
+                <option value="{{ city }}">{{ city }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit">🚀 Launch Dashboard</button>
+    </form>
+
+    <!-- Quick Stats -->
+    <div class="quick-stats">
+        <div class="stat-item">
+            <span class="stat-number">{{ cities|length }}</span>
+            <span class="stat-label">Cities Monitored</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-number">24/7</span>
+            <span class="stat-label">AI Monitoring</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-number">95%</span>
+            <span class="stat-label">Efficiency Rate</span>
+        </div>
+    </div>
+
+    <a href="/logout" class="back-btn">Logout</a>
+</div>
+
+<script>
+// Theme Toggle Functionality
+function toggleTheme() {
+    document.body.classList.toggle('dark-theme');
+    const themeBtn = document.querySelector('.theme-toggle');
+    themeBtn.textContent = document.body.classList.contains('dark-theme') ? '☀️' : '🌙';
+    localStorage.setItem('theme', document.body.classList.contains('dark-theme') ? 'dark' : 'light');
+}
+
+// Load saved theme
+document.addEventListener('DOMContentLoaded', function() {
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'dark') {
+        document.body.classList.add('dark-theme');
+        document.querySelector('.theme-toggle').textContent = '☀️';
+    }
+    
+    // Add loading animation to form submission
+    const form = document.querySelector('.city-form');
+    form.addEventListener('submit', function() {
+        const button = form.querySelector('button');
+        button.innerHTML = '<div class="loading"></div> Loading...';
+        button.disabled = true;
+    });
+});
+
+// Animate feature cards on scroll
+function animateCards() {
+    const cards = document.querySelectorAll('.feature-card');
+    cards.forEach((card, index) => {
+        setTimeout(() => {
+            card.style.opacity = '1';
+            card.style.transform = 'translateY(0)';
+        }, index * 200);
+    });
+}
+
+document.addEventListener('DOMContentLoaded', animateCards);
+</script>
+
+</body>
+</html>

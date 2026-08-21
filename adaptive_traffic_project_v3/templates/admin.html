@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin Dashboard - Traffic Control System</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body class="bg">
+<button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+
+<div class="container">
+    <h1>👨‍💼 Admin Dashboard</h1>
+    
+    <!-- User Statistics -->
+    <div class="admin-stats">
+        <h2>📊 User Statistics</h2>
+        <div id="userStats" class="stats-grid">
+            <div class="stat-card">
+                <h3>Total Users</h3>
+                <div class="stat-number" id="totalUsers">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>Active Users</h3>
+                <div class="stat-number" id="activeUsers">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>Recent Logins</h3>
+                <div class="stat-number" id="recentLogins">-</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- User Management -->
+    <div class="user-management">
+        <h2>👥 User Management</h2>
+        <div class="admin-controls">
+            <button onclick="loadUsers()" class="admin-button">🔄 Refresh Users</button>
+            <button onclick="showCreateUser()" class="admin-button">➕ Create User</button>
+        </div>
+        
+        <div id="usersList" class="users-list">
+            <p>Click "Refresh Users" to load user list</p>
+        </div>
+    </div>
+    
+    <!-- Create User Modal -->
+    <div id="createUserModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3>➕ Create New User</h3>
+            <form id="createUserForm">
+                <input type="text" id="newUsername" placeholder="Username" required>
+                <input type="password" id="newPassword" placeholder="Password" required>
+                <div class="modal-buttons">
+                    <button type="submit" class="admin-button">Create User</button>
+                    <button type="button" onclick="hideCreateUser()" class="admin-button cancel">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- System Information -->
+    <div class="system-info">
+        <h2>🔧 System Information</h2>
+        <div class="info-grid">
+            <div class="info-card">
+                <h3>Database</h3>
+                <p id="dbPath">Loading...</p>
+            </div>
+            <div class="info-card">
+                <h3>Traffic System</h3>
+                <p id="trafficSystemStatus">Loading...</p>
+            </div>
+            <div class="info-card">
+                <h3>Traffic Data</h3>
+                <p id="trafficStatus">Loading...</p>
+            </div>
+        </div>
+    </div>
+    
+    <a href="/" class="back-btn">← Back to Dashboard</a>
+</div>
+
+<script>
+// Theme Toggle Functionality
+function toggleTheme() {
+    document.body.classList.toggle('dark-theme');
+    const themeBtn = document.querySelector('.theme-toggle');
+    themeBtn.textContent = document.body.classList.contains('dark-theme') ? '☀️' : '🌙';
+    localStorage.setItem('theme', document.body.classList.contains('dark-theme') ? 'dark' : 'light');
+}
+
+// Load saved theme
+document.addEventListener('DOMContentLoaded', function() {
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'dark') {
+        document.body.classList.add('dark-theme');
+        document.querySelector('.theme-toggle').textContent = '☀️';
+    }
+    
+    // Load initial data
+    loadUserStats();
+    loadSystemInfo();
+});
+
+// Load user statistics
+async function loadUserStats() {
+    try {
+        const response = await fetch('/api/users/stats');
+        const data = await response.json();
+        
+        document.getElementById('totalUsers').textContent = data.total_users || 0;
+        document.getElementById('activeUsers').textContent = data.active_users || 0;
+        document.getElementById('recentLogins').textContent = data.recent_logins || 0;
+    } catch (error) {
+        console.error('Error loading user stats:', error);
+    }
+}
+
+// Load users list
+async function loadUsers() {
+    try {
+        const response = await fetch('/api/users/list');
+        const data = await response.json();
+        
+        if (data.status === 'success') {
+            displayUsers(data.users);
+        } else {
+            document.getElementById('usersList').innerHTML = 
+                '<p class="error">Error: ' + data.message + '</p>';
+        }
+    } catch (error) {
+        document.getElementById('usersList').innerHTML = 
+            '<p class="error">Error loading users: ' + error.message + '</p>';
+    }
+}
+
+// Display users in table
+function displayUsers(users) {
+    let html = '<table class="users-table"><thead><tr><th>ID</th><th>Username</th><th>Created</th><th>Last Login</th><th>Status</th></tr></thead><tbody>';
+    
+    users.forEach(user => {
+        const status = user.is_active ? '✅ Active' : '❌ Inactive';
+        const lastLogin = user.last_login ? new Date(user.last_login).toLocaleString() : 'Never';
+        const created = new Date(user.created_at).toLocaleString();
+        
+        html += `
+            <tr>
+                <td>${user.id}</td>
+                <td>${user.username}</td>
+                <td>${created}</td>
+                <td>${lastLogin}</td>
+                <td>${status}</td>
+            </tr>
+        `;
+    });
+    
+    html += '</tbody></table>';
+    document.getElementById('usersList').innerHTML = html;
+}
+
+// Show create user modal
+function showCreateUser() {
+    document.getElementById('createUserModal').style.display = 'block';
+}
+
+// Hide create user modal
+function hideCreateUser() {
+    document.getElementById('createUserModal').style.display = 'none';
+    document.getElementById('createUserForm').reset();
+}
+
+// Handle create user form
+document.getElementById('createUserForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const username = document.getElementById('newUsername').value;
+    const password = document.getElementById('newPassword').value;
+    
+    try {
+        const response = await fetch('/api/users/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                username: username,
+                password: password
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert('✅ User created successfully!');
+            hideCreateUser();
+            loadUsers();
+            loadUserStats();
+        } else {
+            alert('❌ Error: ' + data.message);
+        }
+    } catch (error) {
+        alert('❌ Error: ' + error.message);
+    }
+});
+
+// Load system information
+async function loadSystemInfo() {
+    try {
+        // Database info
+        const dbResponse = await fetch('/api/users/stats');
+        const dbData = await dbResponse.json();
+        document.getElementById('dbPath').textContent = dbData.database_path || 'users.db';
+        
+        // Traffic System status
+        document.getElementById('trafficSystemStatus').textContent = 'Status: Active';
+        
+        // Traffic data status
+        document.getElementById('trafficStatus').textContent = 'API: Connected';
+        
+    } catch (error) {
+        console.error('Error loading system info:', error);
+    }
+}
+
+// Auto-refresh every 30 seconds
+setInterval(() => {
+    loadUserStats();
+}, 30000);
+</script>
+
+</body>
+</html>

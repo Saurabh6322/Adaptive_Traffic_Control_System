@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>About - Adaptive Traffic Control</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body class="bg">
+<button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+
+<nav class="navbar">
+  <a class="brand" href="/">🚦 ATCS</a>
+  <div class="nav-links">
+    <a href="/">Home</a>
+    <a href="/analytics">Analytics</a>
+    <a class="active" href="/about">About</a>
+    <a href="/logout">Logout</a>
+  </div>
+  <div class="nav-user">{{ session.username if session.username else 'Guest' }}</div>
+  <div class="nav-underline"></div>
+  </nav>
+
+<div class="container page-section">
+  <h1>About This Project</h1>
+  <p>
+    Adaptive Traffic Control System (ATCS) is a smart traffic management platform that uses
+    AI-powered analytics and real-time data to optimize urban traffic signals and improve flow efficiency.
+  </p>
+  <div class="feature-highlights">
+    <div class="feature-card">
+      <div class="feature-icon">🧠</div>
+      <h3>Smart Analytics</h3>
+      <p>AI-powered traffic analysis and predictive modeling for optimal flow.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🚦</div>
+      <h3>Adaptive Control</h3>
+      <p>Real-time traffic light optimization based on current conditions.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🗺️</div>
+      <h3>City Scale</h3>
+      <p>Multi-intersection coordination and city-wide traffic management.</p>
+    </div>
+  </div>
+
+  <div class="info-grid">
+    <div class="info-card">
+      <h3>Tech Stack</h3>
+      <p>Flask, HTML/CSS/JS, SQLite, TomTom API</p>
+    </div>
+    <div class="info-card">
+      <h3>Features</h3>
+      <p>Real-time traffic monitoring, predictive analytics, emergency response.</p>
+    </div>
+    <div class="info-card">
+      <h3>Credits</h3>
+      <p>Team ATCS • Built for AI Lab demonstrations</p>
+    </div>
+  </div>
+
+  <a href="/" class="back-btn">← Back</a>
+</div>
+
+<footer class="footer">
+  <div>© {{ 2025 }} ATCS • Built for learning</div>
+</footer>
+
+<script>
+function toggleTheme(){
+  document.body.classList.toggle('dark-theme');
+  const b=document.querySelector('.theme-toggle');
+  b.textContent=document.body.classList.contains('dark-theme')?'☀️':'🌙';
+  localStorage.setItem('theme', document.body.classList.contains('dark-theme')?'dark':'light');
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const t=localStorage.getItem('theme');
+  if(t==='dark'){document.body.classList.add('dark-theme');document.querySelector('.theme-toggle').textContent='☀️';}
+});
+</script>
+
+</body>
+</html>
+
+
